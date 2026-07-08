@@ -5,15 +5,14 @@
 ## 必要条件
 
 - Python 3.10 以上
+- [Poetry](https://python-poetry.org/)
 - discord.py 2.x
 - python-dotenv
 
 ## インストール
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+poetry install
 ```
 
 ## トークン設定
@@ -24,7 +23,7 @@ pip install -r requirements.txt
 ## 起動
 
 ```powershell
-python bot.py
+poetry run python bot.py
 ```
 
 ## 使い方
