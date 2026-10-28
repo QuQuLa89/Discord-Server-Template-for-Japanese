@@ -1,13 +1,11 @@
-﻿import os
+import os
 import sys
-from typing import Dict, List, Tuple
 
 import discord
-from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 
-CATEGORY_DEFS: Dict[str, List[Tuple[str, str]]] = {
+CATEGORY_DEFS: dict[str, list[tuple[str, str]]] = {
     "Welcome": [
         ("├ようこそ", "text"),
         ("├ルール", "text"),
@@ -35,7 +33,9 @@ def load_token() -> str:
     token = os.getenv("DISCORD_BOT_TOKEN", "").strip()
 
     if not token:
-        print("DISCORD_BOT_TOKEN が設定されていません。.env.example をコピーして .env を作成してください")
+        print(
+            "DISCORD_BOT_TOKEN が設定されていません。.env.example をコピーして .env を作成してください"
+        )
         sys.exit(1)
 
     return token
@@ -46,7 +46,9 @@ async def get_or_create_role(
 ) -> discord.Role:
     role = discord.utils.get(guild.roles, name=name)
     if role is None:
-        role = await guild.create_role(name=name, permissions=permissions, reason="setup")
+        role = await guild.create_role(
+            name=name, permissions=permissions, reason="setup"
+        )
     else:
         await role.edit(permissions=permissions, reason="setup")
     return role
@@ -62,13 +64,15 @@ async def on_ready() -> None:
     try:
         synced = await bot.tree.sync()
         print(f"{len(synced)} 個のコマンドを同期しました")
-    except Exception as exc:
+    except discord.DiscordException as exc:
         print(f"コマンドの同期に失敗しました: {exc}")
 
     print(f"{bot.user} としてログインしました")
 
 
-@bot.tree.command(name="setup", description="カテゴリー、チャンネル、ロールを一括で作成します")
+@bot.tree.command(
+    name="setup", description="カテゴリー、チャンネル、ロールを一括で作成します"
+)
 async def setup(interaction: discord.Interaction) -> None:
     if interaction.guild is None:
         await interaction.response.send_message("Guild only.", ephemeral=True)
@@ -86,11 +90,13 @@ async def setup(interaction: discord.Interaction) -> None:
     for channels in CATEGORY_DEFS.values():
         desired_names.extend(name for name, _ in channels)
 
-    existing_map: Dict[str, List[discord.abc.GuildChannel]] = {}
+    existing_map: dict[str, list[discord.abc.GuildChannel]] = {}
     for ch in guild.channels:
         existing_map.setdefault(ch.name, []).append(ch)
 
-    duplicates = {name: existing_map[name] for name in desired_names if name in existing_map}
+    duplicates = {
+        name: existing_map[name] for name in desired_names if name in existing_map
+    }
     if duplicates:
         print("重複するチャンネル名が見つかりました。セットアップを中止します")
         for name, channels in duplicates.items():
@@ -104,11 +110,11 @@ async def setup(interaction: discord.Interaction) -> None:
         return
 
     try:
-        categories: Dict[str, discord.CategoryChannel] = {}
-        created_channels: List[discord.abc.GuildChannel] = []
+        categories: dict[str, discord.CategoryChannel] = {}
+        created_channels: list[discord.abc.GuildChannel] = []
         invite_channel: discord.TextChannel | None = None
 
-        for category_name in CATEGORY_DEFS.keys():
+        for category_name in CATEGORY_DEFS:
             category = await guild.create_category(category_name, reason="setup")
             categories[category_name] = category
 
@@ -142,9 +148,7 @@ async def setup(interaction: discord.Interaction) -> None:
         )
         await interaction.user.add_roles(admin_role, reason="setup")
 
-        member_role = await get_or_create_role(
-            guild, "Member", discord.Permissions()
-        )
+        member_role = await get_or_create_role(guild, "Member", discord.Permissions())
         moderator_role = await get_or_create_role(
             guild,
             "Moderator",
@@ -160,9 +164,7 @@ async def setup(interaction: discord.Interaction) -> None:
         if bot_member is not None:
             target_position = bot_member.top_role.position - 1
             if target_position > admin_role.position:
-                await guild.edit_role_positions(
-                    positions={admin_role: target_position}
-                )
+                await guild.edit_role_positions(positions={admin_role: target_position})
 
         everyone_role = guild.default_role
         welcome_overwrites = {
@@ -207,7 +209,9 @@ async def setup(interaction: discord.Interaction) -> None:
         )
         await invite_channel.send(invite.url)
 
-        await interaction.channel.send("セットアップが完了しました。招待URLを送信しました")
+        await interaction.channel.send(
+            "セットアップが完了しました。招待URLを送信しました"
+        )
         print("セットアップが完了しました")
 
     except discord.Forbidden:
@@ -216,7 +220,7 @@ async def setup(interaction: discord.Interaction) -> None:
             "セットアップを完了するための権限が不足しています",
             ephemeral=True,
         )
-    except Exception as exc:
+    except discord.DiscordException as exc:
         print(f"セットアップに失敗しました: {exc}")
         await interaction.followup.send(
             f"セットアップに失敗しました: {exc.__class__.__name__}",
